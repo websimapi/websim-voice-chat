@@ -9,6 +9,7 @@ export class ConversationManager {
       this.isConversing = false;
       this.conversationHistory = [];
       this.currentImageId = null;
+      this.lastArtifact = null; // Track the last artifact code
     } catch (error) {
       console.error('Failed to initialize conversation manager:', error);
       throw error;
@@ -66,28 +67,18 @@ export class ConversationManager {
   }
 
   addToHistory(speaker, text, artifact = null) {
-    // Add artifact to history if provided
-    const entry = {
-      speaker,
-      text,
-      timestamp: Date.now()
-    };
-    
-    if (artifact) {
-      entry.artifact = artifact;
-    }
-    
-    this.conversationHistory.push(entry);
+    this.conversationHistory.push({ 
+      speaker, 
+      text, 
+      timestamp: Date.now(),
+      artifact // Include artifact if present
+    });
     
     let totalChars = 0;
     const maxChars = 1000;
     
     for (let i = this.conversationHistory.length - 1; i >= 0; i--) {
       totalChars += this.conversationHistory[i].text.length;
-      // Add artifact code length to total if it exists
-      if (this.conversationHistory[i].artifact) {
-        totalChars += JSON.stringify(this.conversationHistory[i].artifact).length;
-      }
       if (totalChars > maxChars) {
         this.conversationHistory = this.conversationHistory.slice(i + 1);
         break;
@@ -97,11 +88,11 @@ export class ConversationManager {
 
   getHistoryContext() {
     return this.conversationHistory.map(entry => {
-      let text = `${entry.speaker}: ${entry.text}`;
+      let context = `${entry.speaker}: ${entry.text}`;
       if (entry.artifact) {
-        text += `\nCode Artifact:\n${JSON.stringify(entry.artifact, null, 2)}`;
+        context += `\n[Code Artifact]\nHTML: ${entry.artifact.HTML}\nCSS: ${entry.artifact.CSS}\nJS: ${entry.artifact.JS}`;
       }
-      return text;
+      return context;
     }).join('\n');
   }
 
@@ -146,6 +137,7 @@ export class ConversationManager {
   }
 
   createArtifact(code) {
+    this.lastArtifact = code; // Store the artifact code
     const container = document.getElementById('artifactContainer');
     
     // Create shadow DOM for isolation
@@ -206,12 +198,8 @@ export class ConversationManager {
           const response = await getAIResponse(speech, this.getVoices(), this.getHistoryContext());
           if (!response || !response.reply) return;
 
-          // Add response to history, including code artifact if present
-          this.addToHistory(
-            'Assistant', 
-            response.reply,
-            response.generateCode ? response.code : null
-          );
+          // Add response to history, including any artifact code
+          this.addToHistory('Assistant', response.reply, response.generateCode ? response.code : null);
 
           if (response.voiceChange) {
             this.setVoice(response.voiceChange);

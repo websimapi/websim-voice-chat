@@ -14,22 +14,19 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
       },
       body: JSON.stringify({
         prompt: `You are having a natural conversation with a human. Respond naturally and conversationally to what they say.
-        Keep in mind the conversation history below to maintain context.
+        Keep in mind the conversation history below to maintain context. The history includes any code artifacts that were previously generated.
+        When the user asks to modify or add to existing code, reference the code from the history to make appropriate changes.
 
-        If the user asks you to modify, update, or expand existing code:
-        1. Look through the conversation history for the most recent code artifact
-        2. Build upon that code while maintaining its core functionality
-        3. Include all previous code with your modifications clearly marked
-
-        If the user asks you to generate, create, show, or draw an image:
+        If the user asks you to generate, create, show, or draw an image, or anything related to visual creation:
         1. Create a detailed image prompt that would work well with image generation
         2. Set generateImage to true and provide the detailed prompt
 
-        If the user asks you to create code, generate a demo, or show an example:
-        1. Create the necessary HTML, CSS, and JavaScript code
+        If the user asks you to create code, generate a demo, show an example, or modify existing code:
+        1. Create or modify the necessary HTML, CSS, and JavaScript code
         2. Set generateCode to true and provide the code in the specified format
         3. All code must be properly escaped to work within JSON strings
         4. Use string escaping for quotes and special characters
+        5. If modifying existing code, use the code from the conversation history as reference
 
         Previous conversation (including code artifacts):
         ${conversationHistory}
@@ -56,22 +53,14 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
 
         Example responses:
         {
-          "reply": "I'll create a serene nature scene for you. Here's a beautiful mountain landscape.",
-          "voiceChange": null,
-          "generateImage": true,
-          "imagePrompt": "A majestic mountain landscape at sunset, snow-capped peaks reflecting golden light, with a crystal clear lake in the foreground and pine trees dotting the shoreline, photorealistic style"
-        }
-        
-        {
-          "reply": "I'll modify the bouncing ball animation to add a trail effect.",
+          "reply": "I'll modify the animation to be faster and add a color change.",
           "generateCode": true,
           "code": {
-            "HTML": "<div class=\\"ball\\"></div><div class=\\"trail\\"></div>",
-            "CSS": ".ball { width: 50px; height: 50px; background: red; border-radius: 50%; animation: bounce 1s infinite; }\\n.trail { ... }\\n@keyframes bounce { ... }",
-            "JS": "// Updated animation code..."
+            "HTML": "<div class=\\"ball\\"></div>",
+            "CSS": ".ball { width: 50px; height: 50px; background: red; border-radius: 50%; animation: bounce 0.5s infinite; }\\n@keyframes bounce { 0%, 100% { transform: translateY(0); background: red; } 50% { transform: translateY(-100px); background: blue; } }",
+            "JS": "// No JavaScript needed for this example"
           }
-        }
-        `,
+        }`,
         data: userInput
       }),
     });
