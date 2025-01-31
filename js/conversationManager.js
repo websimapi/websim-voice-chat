@@ -7,6 +7,7 @@ export class ConversationManager {
       this.audioManager = new AudioManager();
       this.speechManager = new SpeechManager();
       this.isConversing = false;
+      this.conversationHistory = [];
     } catch (error) {
       console.error('Failed to initialize conversation manager:', error);
       throw error;
@@ -19,6 +20,27 @@ export class ConversationManager {
 
   getVoices() {
     return this.speechManager.getVoices();
+  }
+
+  addToHistory(speaker, text) {
+    this.conversationHistory.push({ speaker, text, timestamp: Date.now() });
+    // Keep only the most recent messages that total less than 1000 characters
+    let totalChars = 0;
+    const maxChars = 1000;
+    
+    for (let i = this.conversationHistory.length - 1; i >= 0; i--) {
+      totalChars += this.conversationHistory[i].text.length;
+      if (totalChars > maxChars) {
+        this.conversationHistory = this.conversationHistory.slice(i + 1);
+        break;
+      }
+    }
+  }
+
+  getHistoryContext() {
+    return this.conversationHistory.map(entry => 
+      `${entry.speaker}: ${entry.text}`
+    ).join('\n');
   }
 
   findBestMatchingVoice(request) {
@@ -72,9 +94,13 @@ export class ConversationManager {
         if (!speech || !this.isConversing) return;
 
         try {
-          // Get AI response with available voices
-          const response = await getAIResponse(speech, this.getVoices());
+          this.addToHistory('User', speech);
+          
+          // Get AI response with available voices and conversation history
+          const response = await getAIResponse(speech, this.getVoices(), this.getHistoryContext());
           if (!response || !response.reply) return;
+
+          this.addToHistory('Assistant', response.reply);
 
           // Handle voice change if requested
           if (response.voiceChange) {

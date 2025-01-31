@@ -1,4 +1,4 @@
-export async function getAIResponse(userInput, availableVoices) {
+export async function getAIResponse(userInput, availableVoices, conversationHistory) {
   try {
     const voiceList = availableVoices.map(voice => ({
       name: voice.name,
@@ -14,6 +14,10 @@ export async function getAIResponse(userInput, availableVoices) {
       },
       body: JSON.stringify({
         prompt: `You are having a natural conversation with a human. Respond naturally and conversationally to what they say.
+        Keep in mind the conversation history below to maintain context.
+
+        Previous conversation:
+        ${conversationHistory}
         
         Available voices: ${JSON.stringify(voiceList, null, 2)}
 
