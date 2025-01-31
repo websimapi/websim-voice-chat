@@ -1,8 +1,18 @@
 export class AudioManager {
   constructor() {
-    this.speechRecognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    // Check if SpeechRecognition is supported and properly initialize it
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      throw new Error('Speech recognition is not supported in this browser');
+    }
+    
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    this.speechRecognition = new SpeechRecognitionAPI();
+    
+    // Configure speech recognition
     this.speechRecognition.continuous = true;
     this.speechRecognition.interimResults = true;
+    this.speechRecognition.lang = 'en-US'; // Set language explicitly
+    
     this.isListening = false;
     this.silenceTimer = null;
     this.currentSpeech = '';
@@ -10,60 +20,98 @@ export class AudioManager {
   }
 
   startListening(onSpeechEnd) {
-    this.isListening = true;
-    this.speechRecognition.start();
+    if (!this.speechRecognition) {
+      console.error('Speech recognition not initialized');
+      return;
+    }
 
-    this.speechRecognition.onresult = (event) => {
-      clearTimeout(this.silenceTimer);
-      
-      let finalTranscript = '';
-      let interimTranscript = '';
+    try {
+      this.isListening = true;
+      this.speechRecognition.start();
 
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
-          finalTranscript += transcript;
-        } else {
-          interimTranscript += transcript;
+      this.speechRecognition.onresult = (event) => {
+        if (!event || !event.results) return;
+        
+        clearTimeout(this.silenceTimer);
+        
+        let finalTranscript = '';
+        let interimTranscript = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i] && event.results[i][0]) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalTranscript += transcript;
+            } else {
+              interimTranscript += transcript;
+            }
+          }
         }
-      }
 
-      this.currentSpeech = finalTranscript || interimTranscript;
+        this.currentSpeech = finalTranscript || interimTranscript;
 
-      // Reset silence timer
-      this.silenceTimer = setTimeout(() => {
-        if (this.currentSpeech.trim()) {
-          onSpeechEnd(this.currentSpeech.trim());
-          this.currentSpeech = '';
+        // Reset silence timer
+        this.silenceTimer = setTimeout(() => {
+          if (this.currentSpeech.trim()) {
+            onSpeechEnd(this.currentSpeech.trim());
+            this.currentSpeech = '';
+          }
+        }, this.silenceThreshold);
+      };
+
+      this.speechRecognition.onerror = (event) => {
+        console.error('Speech recognition error:', event.error);
+      };
+
+      this.speechRecognition.onend = () => {
+        // Restart if we're still supposed to be listening
+        if (this.isListening) {
+          this.speechRecognition.start();
         }
-      }, this.silenceThreshold);
-    };
-
-    this.speechRecognition.onerror = (event) => {
-      console.error('Speech recognition error:', event.error);
-    };
+      };
+    } catch (error) {
+      console.error('Error starting speech recognition:', error);
+    }
   }
 
   stopListening() {
+    if (!this.speechRecognition) return;
+    
     this.isListening = false;
-    this.speechRecognition.stop();
+    try {
+      this.speechRecognition.stop();
+    } catch (error) {
+      console.error('Error stopping speech recognition:', error);
+    }
   }
 }
 
 export class SpeechManager {
   constructor() {
+    if (!window.speechSynthesis) {
+      throw new Error('Speech synthesis is not supported in this browser');
+    }
     this.synth = window.speechSynthesis;
     this.speaking = false;
   }
 
   async speak(text) {
+    if (!text || !this.synth) return Promise.resolve();
+
     return new Promise((resolve) => {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 1;
       utterance.pitch = 1;
       utterance.volume = 1;
+      utterance.lang = 'en-US';
       
       utterance.onend = () => {
+        this.speaking = false;
+        resolve();
+      };
+
+      utterance.onerror = (event) => {
+        console.error('Speech synthesis error:', event);
         this.speaking = false;
         resolve();
       };
