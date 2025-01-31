@@ -10,17 +10,19 @@ export class ConversationManager {
 
   async start() {
     this.isConversing = true;
+    this.startListening();
+  }
+
+  startListening() {
+    if (!this.isConversing) return;
+    
     this.audioManager.startListening(async (speech) => {
-      if (!this.isConversing) return;
-      
-      // Temporary pause listening while processing
-      this.audioManager.stopListening();
-
-      // Get AI response
+      // Only pause listening while AI is speaking
       const response = await getAIResponse(speech);
-
-      // Split response into sentences for natural pausing
       const sentences = response.match(/[^.!?]+[.!?]+/g) || [response];
+
+      // Temporarily stop listening while speaking
+      this.audioManager.stopListening();
 
       // Speak each sentence with natural pauses
       for (const sentence of sentences) {
@@ -29,30 +31,11 @@ export class ConversationManager {
         await new Promise(resolve => setTimeout(resolve, 300)); // Brief pause between sentences
       }
 
-      // Resume listening if still conversing
+      // Resume listening immediately after speaking is done
       if (this.isConversing) {
-        this.audioManager.startListening((speech) => this.handleSpeech(speech));
+        this.startListening();
       }
     });
-  }
-
-  async handleSpeech(speech) {
-    if (!this.isConversing) return;
-    
-    // Handle the same logic as in start()
-    this.audioManager.stopListening();
-    const response = await getAIResponse(speech);
-    const sentences = response.match(/[^.!?]+[.!?]+/g) || [response];
-    
-    for (const sentence of sentences) {
-      if (!this.isConversing) break;
-      await this.speechManager.speak(sentence.trim());
-      await new Promise(resolve => setTimeout(resolve, 300));
-    }
-    
-    if (this.isConversing) {
-      this.audioManager.startListening((speech) => this.handleSpeech(speech));
-    }
   }
 
   stop() {
