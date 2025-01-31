@@ -8,9 +8,56 @@ export class ConversationManager {
       this.speechManager = new SpeechManager();
       this.isConversing = false;
       this.conversationHistory = [];
+      this.setupImageContainer();
     } catch (error) {
       console.error('Failed to initialize conversation manager:', error);
       throw error;
+    }
+  }
+
+  setupImageContainer() {
+    let container = document.querySelector('.container');
+    let img = document.createElement('img');
+    img.id = 'generatedImage';
+    container.appendChild(img);
+
+    this.imageObserver = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'src') {
+          const newSrc = img.src;
+          if (!newSrc.startsWith('data:text/plain')) {
+            img.classList.add('visible');
+          }
+        }
+      });
+    });
+
+    this.imageObserver.observe(img, { attributes: true });
+  }
+
+  async generateImage(prompt) {
+    const img = document.getElementById('generatedImage');
+    if (!img) return;
+
+    img.classList.remove('visible');
+    img.src = `data:text/plain,${encodeURIComponent(prompt)}`;
+
+    try {
+      const response = await fetch('/api/generate_image', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ prompt }),
+      });
+
+      if (!response.ok) throw new Error('Image generation failed');
+      
+      const data = await response.json();
+      img.src = data.imageUrl; 
+    } catch (error) {
+      console.error('Error generating image:', error);
+      img.src = ''; 
     }
   }
 
@@ -24,7 +71,6 @@ export class ConversationManager {
 
   addToHistory(speaker, text) {
     this.conversationHistory.push({ speaker, text, timestamp: Date.now() });
-    // Keep only the most recent messages that total less than 1000 characters
     let totalChars = 0;
     const maxChars = 1000;
     
@@ -47,13 +93,11 @@ export class ConversationManager {
     const voices = this.getVoices();
     const searchTerms = request.toLowerCase().split(' ');
     
-    // First try exact match
     let match = voices.find(v => 
       v.name.toLowerCase() === request.toLowerCase() ||
       v.voiceURI.toLowerCase() === request.toLowerCase()
     );
     
-    // If no exact match, try partial match with all search terms
     if (!match) {
       match = voices.find(v => 
         searchTerms.every(term =>
@@ -63,7 +107,6 @@ export class ConversationManager {
       );
     }
     
-    // If still no match, try matching any of the search terms
     if (!match) {
       match = voices.find(v => 
         searchTerms.some(term =>
@@ -96,36 +139,33 @@ export class ConversationManager {
         try {
           this.addToHistory('User', speech);
           
-          // Get AI response with available voices and conversation history
           const response = await getAIResponse(speech, this.getVoices(), this.getHistoryContext());
           if (!response || !response.reply) return;
 
           this.addToHistory('Assistant', response.reply);
 
-          // Handle voice change if requested
+          if (response.generateImage && response.imagePrompt) {
+            await this.generateImage(response.imagePrompt);
+          }
+
           if (response.voiceChange) {
             this.setVoice(response.voiceChange);
-            // Update the select element to reflect the voice change
             const voiceSelect = document.getElementById('voiceSelect');
             if (voiceSelect) {
               voiceSelect.value = response.voiceChange;
             }
           }
 
-          // Split into sentences
           const sentences = response.reply.match(/[^.!?]+[.!?]+/g) || [response.reply];
 
-          // Temporarily stop listening while speaking
           this.audioManager.stopListening();
 
-          // Speak each sentence with natural pauses
           for (const sentence of sentences) {
             if (!this.isConversing) break;
             await this.speechManager.speak(sentence.trim());
-            await new Promise(resolve => setTimeout(resolve, 300)); // Brief pause between sentences
+            await new Promise(resolve => setTimeout(resolve, 300)); 
           }
 
-          // Resume listening immediately after speaking is done
           if (this.isConversing) {
             this.startListening();
           }

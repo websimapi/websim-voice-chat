@@ -16,6 +16,10 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
         prompt: `You are having a natural conversation with a human. Respond naturally and conversationally to what they say.
         Keep in mind the conversation history below to maintain context.
 
+        If the user asks you to generate, create, show, or draw an image, or anything related to visual creation:
+        1. Create a detailed image prompt that would work well with image generation
+        2. Set generateImage to true and provide the detailed prompt
+
         Previous conversation:
         ${conversationHistory}
         
@@ -26,25 +30,25 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
         2. Find the best matching voice based on their request
         3. Return the exact voiceURI of the matching voice
 
-        Examples:
-        - If they ask for French and there's a "Google français" voice, return that voice's exact URI
-        - If they ask for male/female, check the voice names for typical gender indicators
-        - If they mention a specific voice name, find the closest match
-        
         interface Response {
           reply: string;
-          voiceChange?: string | null; // The exact voiceURI from the available voices list
+          voiceChange?: string | null;
+          generateImage?: boolean;
+          imagePrompt?: string;
         }
 
         Example responses:
         {
-          "reply": "I've switched to a French voice for you. Comment ça va?",
-          "voiceChange": "Google français"
+          "reply": "I'll create a serene nature scene for you. Here's a beautiful mountain landscape.",
+          "voiceChange": null,
+          "generateImage": true,
+          "imagePrompt": "A majestic mountain landscape at sunset, snow-capped peaks reflecting golden light, with a crystal clear lake in the foreground and pine trees dotting the shoreline, photorealistic style"
         }
         
         {
-          "reply": "I love talking about movies too! What's your favorite genre?",
-          "voiceChange": null
+          "reply": "I've switched to a French voice for you. Comment ça va?",
+          "voiceChange": "Google français",
+          "generateImage": false
         }
         `,
         data: userInput
@@ -57,7 +61,8 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
     console.error('Error fetching AI response:', error);
     return {
       reply: 'I apologize, but I seem to be having trouble processing right now. Could you please try again?',
-      voiceChange: null
+      voiceChange: null,
+      generateImage: false
     };
   }
 }
