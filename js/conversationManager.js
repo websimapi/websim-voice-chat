@@ -140,10 +140,6 @@ export class ConversationManager {
 
           this.addToHistory('Assistant', response.reply);
 
-          if (response.generateImage && response.imagePrompt) {
-            await this.generateImage(response.imagePrompt);
-          }
-
           if (response.voiceChange) {
             this.setVoice(response.voiceChange);
             const voiceSelect = document.getElementById('voiceSelect');
@@ -156,10 +152,16 @@ export class ConversationManager {
 
           this.audioManager.stopListening();
 
+          // Speak all sentences first
           for (const sentence of sentences) {
             if (!this.isConversing) break;
             await this.speechManager.speak(sentence.trim());
             await new Promise(resolve => setTimeout(resolve, 300)); 
+          }
+
+          // Only generate image after speaking is complete
+          if (response.generateImage && response.imagePrompt && this.isConversing) {
+            await this.generateImage(response.imagePrompt);
           }
 
           if (this.isConversing) {
