@@ -26,6 +26,7 @@ button, select {
   transition: opacity 0.3s ease;
 }
 
+/* Only show image when src has been updated from the text prompt */
 .generated-image[src^="http"] {
   opacity: 1;
 }
