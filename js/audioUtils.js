@@ -93,6 +93,40 @@ export class SpeechManager {
     }
     this.synth = window.speechSynthesis;
     this.speaking = false;
+    this.currentVoice = null;
+    this.voices = [];
+    
+    // Load voices
+    this.loadVoices();
+    // Some browsers need a delay to load voices
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = () => this.loadVoices();
+    }
+  }
+
+  loadVoices() {
+    this.voices = this.synth.getVoices();
+    // Set default voice (preferably a female English voice)
+    this.currentVoice = this.voices.find(voice => 
+      voice.lang.includes('en') && voice.name.includes('Female')) 
+      || this.voices.find(voice => voice.lang.includes('en')) 
+      || this.voices[0];
+  }
+
+  getVoiceList() {
+    return this.voices.map(voice => ({
+      name: voice.name,
+      lang: voice.lang
+    }));
+  }
+
+  setVoice(voiceName) {
+    const voice = this.voices.find(v => v.name.toLowerCase().includes(voiceName.toLowerCase()));
+    if (voice) {
+      this.currentVoice = voice;
+      return true;
+    }
+    return false;
   }
 
   async speak(text) {
@@ -103,7 +137,8 @@ export class SpeechManager {
       utterance.rate = 1;
       utterance.pitch = 1;
       utterance.volume = 1;
-      utterance.lang = 'en-US';
+      utterance.voice = this.currentVoice;
+      utterance.lang = this.currentVoice?.lang || 'en-US';
       
       utterance.onend = () => {
         this.speaking = false;

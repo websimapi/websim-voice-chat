@@ -23,6 +23,26 @@ export class ConversationManager {
     }
   }
 
+  async handleVoiceCommand(response) {
+    if (!response.voiceCommand) return response.reply;
+
+    if (response.voiceCommand.type === 'list') {
+      const voices = this.speechManager.getVoiceList();
+      const voiceList = voices.map(v => `${v.name} (${v.lang})`).join(', ');
+      return response.reply.replace('[LIST_VOICES]', voiceList);
+    } 
+    else if (response.voiceCommand.type === 'change' && response.voiceCommand.voice) {
+      const success = this.speechManager.setVoice(response.voiceCommand.voice);
+      if (success) {
+        return response.reply.replace('[REQUESTED_VOICE]', response.voiceCommand.voice);
+      } else {
+        return `I couldn't find a voice matching "${response.voiceCommand.voice}". Would you like me to list the available voices?`;
+      }
+    }
+
+    return response.reply;
+  }
+
   async startListening() {
     if (!this.isConversing) return;
     
@@ -35,8 +55,12 @@ export class ConversationManager {
           const response = await getAIResponse(speech);
           if (!response) return;
 
+          // Handle any voice commands and get final response text
+          const finalResponse = await this.handleVoiceCommand(response);
+          if (!finalResponse) return;
+
           // Split into sentences
-          const sentences = response.match(/[^.!?]+[.!?]+/g) || [response];
+          const sentences = finalResponse.match(/[^.!?]+[.!?]+/g) || [finalResponse];
 
           // Temporarily stop listening while speaking
           this.audioManager.stopListening();
