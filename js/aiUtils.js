@@ -16,17 +16,22 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
         prompt: `You are having a natural conversation with a human. Respond naturally and conversationally to what they say.
         Keep in mind the conversation history below to maintain context.
 
-        If the user asks you to generate, create, show, or draw an image, or anything related to visual creation:
+        If the user asks you to modify, update, or expand existing code:
+        1. Look through the conversation history for the most recent code artifact
+        2. Build upon that code while maintaining its core functionality
+        3. Include all previous code with your modifications clearly marked
+
+        If the user asks you to generate, create, show, or draw an image:
         1. Create a detailed image prompt that would work well with image generation
         2. Set generateImage to true and provide the detailed prompt
 
-        If the user asks you to create code, generate a demo, or show an example of something that requires code:
+        If the user asks you to create code, generate a demo, or show an example:
         1. Create the necessary HTML, CSS, and JavaScript code
         2. Set generateCode to true and provide the code in the specified format
         3. All code must be properly escaped to work within JSON strings
         4. Use string escaping for quotes and special characters
 
-        Previous conversation:
+        Previous conversation (including code artifacts):
         ${conversationHistory}
         
         Available voices: ${JSON.stringify(voiceList, null, 2)}
@@ -58,12 +63,12 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
         }
         
         {
-          "reply": "I'll create a simple bouncing ball animation for you.",
+          "reply": "I'll modify the bouncing ball animation to add a trail effect.",
           "generateCode": true,
           "code": {
-            "HTML": "<div class=\\"ball\\"></div>",
-            "CSS": ".ball { width: 50px; height: 50px; background: red; border-radius: 50%; animation: bounce 1s infinite; }\\n@keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-100px); } }",
-            "JS": "// No JavaScript needed for this example"
+            "HTML": "<div class=\\"ball\\"></div><div class=\\"trail\\"></div>",
+            "CSS": ".ball { width: 50px; height: 50px; background: red; border-radius: 50%; animation: bounce 1s infinite; }\\n.trail { ... }\\n@keyframes bounce { ... }",
+            "JS": "// Updated animation code..."
           }
         }
         `,

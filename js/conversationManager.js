@@ -65,13 +65,29 @@ export class ConversationManager {
     return this.speechManager.getVoices();
   }
 
-  addToHistory(speaker, text) {
-    this.conversationHistory.push({ speaker, text, timestamp: Date.now() });
+  addToHistory(speaker, text, artifact = null) {
+    // Add artifact to history if provided
+    const entry = {
+      speaker,
+      text,
+      timestamp: Date.now()
+    };
+    
+    if (artifact) {
+      entry.artifact = artifact;
+    }
+    
+    this.conversationHistory.push(entry);
+    
     let totalChars = 0;
     const maxChars = 1000;
     
     for (let i = this.conversationHistory.length - 1; i >= 0; i--) {
       totalChars += this.conversationHistory[i].text.length;
+      // Add artifact code length to total if it exists
+      if (this.conversationHistory[i].artifact) {
+        totalChars += JSON.stringify(this.conversationHistory[i].artifact).length;
+      }
       if (totalChars > maxChars) {
         this.conversationHistory = this.conversationHistory.slice(i + 1);
         break;
@@ -80,9 +96,13 @@ export class ConversationManager {
   }
 
   getHistoryContext() {
-    return this.conversationHistory.map(entry => 
-      `${entry.speaker}: ${entry.text}`
-    ).join('\n');
+    return this.conversationHistory.map(entry => {
+      let text = `${entry.speaker}: ${entry.text}`;
+      if (entry.artifact) {
+        text += `\nCode Artifact:\n${JSON.stringify(entry.artifact, null, 2)}`;
+      }
+      return text;
+    }).join('\n');
   }
 
   findBestMatchingVoice(request) {
@@ -186,7 +206,12 @@ export class ConversationManager {
           const response = await getAIResponse(speech, this.getVoices(), this.getHistoryContext());
           if (!response || !response.reply) return;
 
-          this.addToHistory('Assistant', response.reply);
+          // Add response to history, including code artifact if present
+          this.addToHistory(
+            'Assistant', 
+            response.reply,
+            response.generateCode ? response.code : null
+          );
 
           if (response.voiceChange) {
             this.setVoice(response.voiceChange);
