@@ -1,58 +1,43 @@
 import { ConversationManager } from './conversationManager.js';
+import { SpeechManager } from './audioUtils.js';
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const startButton = document.getElementById('startButton');
   const voiceSelect = document.getElementById('voiceSelect');
   let conversationManager;
   let isActive = false;
 
+  // Initialize speech manager early to load voices
+  const speechManager = new SpeechManager();
+  
+  function populateVoiceList(voices) {
+    voiceSelect.innerHTML = '';
+    voices.forEach(voice => {
+      const option = document.createElement('option');
+      option.value = voice.voiceURI;
+      option.textContent = `${voice.name} (${voice.lang})`;
+      voiceSelect.appendChild(option);
+    });
+  }
+
+  // Initial population of voices
+  populateVoiceList(speechManager.getVoices());
+
+  // Backup for when voices load later
+  speechSynthesis.onvoiceschanged = () => {
+    populateVoiceList(speechManager.getVoices());
+  };
+
   async function initConversation() {
     try {
       conversationManager = new ConversationManager();
-      await loadVoices(); 
+      conversationManager.setVoice(voiceSelect.value);
       return true;
     } catch (error) {
       console.error('Failed to initialize conversation:', error);
       startButton.textContent = 'Speech Recognition Not Supported';
       startButton.disabled = true;
       return false;
-    }
-  }
-
-  async function loadVoices() {
-    let voices = conversationManager.getVoices();
-    
-    if (!voices.length) {
-      voices = await new Promise(resolve => {
-        window.speechSynthesis.onvoiceschanged = () => {
-          const voices = conversationManager.getVoices();
-          resolve(voices);
-        };
-      });
-    }
-
-    populateVoiceList(voices);
-  }
-
-  function populateVoiceList(voices) {
-    voiceSelect.innerHTML = '';
-    const englishVoices = voices.filter(voice => voice.lang.includes('en'));
-    
-    englishVoices.forEach(voice => {
-      const option = document.createElement('option');
-      option.value = voice.voiceURI;
-      option.textContent = voice.name;
-      voiceSelect.appendChild(option);
-    });
-
-    const preferredVoices = ['Daniel', 'Samantha', 'David'];
-    const defaultVoice = englishVoices.find(voice => 
-      preferredVoices.some(preferred => voice.name.includes(preferred))
-    ) || englishVoices[0];
-
-    if (defaultVoice) {
-      voiceSelect.value = defaultVoice.voiceURI;
-      conversationManager.setVoice(defaultVoice.voiceURI);
     }
   }
 
@@ -73,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
         await conversationManager.start();
       } else {
         isActive = false;
-        startButton.textContent = 'Click to Start Conversation';
+        startButton.textContent = 'Start Conversation';
         conversationManager.stop();
       }
     } catch (error) {
