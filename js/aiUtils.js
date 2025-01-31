@@ -1,5 +1,11 @@
-export async function getAIResponse(userInput) {
+export async function getAIResponse(userInput, availableVoices) {
   try {
+    const voiceList = availableVoices.map(voice => ({
+      name: voice.name,
+      lang: voice.lang,
+      voiceURI: voice.voiceURI
+    }));
+
     const response = await fetch('/api/ai_completion', {
       method: 'POST',
       headers: {
@@ -9,24 +15,27 @@ export async function getAIResponse(userInput) {
       body: JSON.stringify({
         prompt: `You are having a natural conversation with a human. Respond naturally and conversationally to what they say.
         
-        If they mention changing voices, switching voices, or anything related to voice selection, carefully extract the voice name/type they want and include it in voiceChange. Pay attention to any specific voice names or descriptions they provide.
+        Available voices: ${JSON.stringify(voiceList, null, 2)}
 
-        Examples of voice change requests:
-        - "Switch to a male voice" -> voiceChange: "male"
-        - "Can you use Microsoft David?" -> voiceChange: "Microsoft David"
-        - "Change to a British accent" -> voiceChange: "British"
-        
-        Keep responses relatively brief and casual, as if in a real conversation.
+        If they mention changing voices, switching voices, or anything related to voice selection:
+        1. Look through the available voices list above
+        2. Find the best matching voice based on their request
+        3. Return the exact voiceURI of the matching voice
+
+        Examples:
+        - If they ask for French and there's a "Google français" voice, return that voice's exact URI
+        - If they ask for male/female, check the voice names for typical gender indicators
+        - If they mention a specific voice name, find the closest match
         
         interface Response {
           reply: string;
-          voiceChange?: string | null; // The requested voice change if mentioned, null otherwise
+          voiceChange?: string | null; // The exact voiceURI from the available voices list
         }
 
         Example responses:
         {
-          "reply": "I've switched to a different voice for you. How's this one?",
-          "voiceChange": "Microsoft David"
+          "reply": "I've switched to a French voice for you. Comment ça va?",
+          "voiceChange": "Google français"
         }
         
         {

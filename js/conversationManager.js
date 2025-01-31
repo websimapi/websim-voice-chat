@@ -72,20 +72,17 @@ export class ConversationManager {
         if (!speech || !this.isConversing) return;
 
         try {
-          // Get AI response
-          const response = await getAIResponse(speech);
+          // Get AI response with available voices
+          const response = await getAIResponse(speech, this.getVoices());
           if (!response || !response.reply) return;
 
           // Handle voice change if requested
           if (response.voiceChange) {
-            const matchingVoice = this.findBestMatchingVoice(response.voiceChange);
-            if (matchingVoice) {
-              this.setVoice(matchingVoice.voiceURI);
-              // Update the select element to reflect the voice change
-              const voiceSelect = document.getElementById('voiceSelect');
-              if (voiceSelect) {
-                voiceSelect.value = matchingVoice.voiceURI;
-              }
+            this.setVoice(response.voiceChange);
+            // Update the select element to reflect the voice change
+            const voiceSelect = document.getElementById('voiceSelect');
+            if (voiceSelect) {
+              voiceSelect.value = response.voiceChange;
             }
           }
 
