@@ -9,11 +9,37 @@ export class ConversationManager {
       this.isConversing = false;
       this.conversationHistory = [];
       this.currentImageId = null;
-      this.lastArtifact = null; // Track the last artifact code
+      this.imageGenerator = null;
+      this.imageContainer = null;
+      this.setupImageElements();
     } catch (error) {
       console.error('Failed to initialize conversation manager:', error);
       throw error;
     }
+  }
+
+  setupImageElements() {
+    // Create hidden image element for generation
+    this.imageGenerator = document.createElement('img');
+    this.imageGenerator.className = 'image-generator';
+    
+    // Create div for displaying the final image
+    this.imageContainer = document.createElement('div');
+    this.imageContainer.className = 'generated-image-container';
+    
+    // Add both to the container
+    const container = document.querySelector('.container');
+    container.appendChild(this.imageGenerator);
+    container.appendChild(this.imageContainer);
+
+    // Listen for when the generator image loads
+    this.imageGenerator.addEventListener('load', () => {
+      if (this.imageGenerator.src.startsWith('http')) {
+        // Update the display div with the new image
+        this.imageContainer.style.backgroundImage = `url(${this.imageGenerator.src})`;
+        this.imageContainer.classList.add('visible');
+      }
+    });
   }
 
   generateUniqueImageId() {
@@ -21,22 +47,13 @@ export class ConversationManager {
   }
 
   async generateImage(prompt) {
-    const container = document.querySelector('.container');
+    // Reset current display
+    this.imageContainer.style.backgroundImage = 'none';
+    this.imageContainer.classList.remove('visible');
     
-    // Remove previous image if it exists
-    if (this.currentImageId) {
-      const oldImg = document.getElementById(this.currentImageId);
-      if (oldImg) oldImg.remove();
-    }
-
-    // Create and add new image element
-    const img = document.createElement('img');
-    this.currentImageId = this.generateUniqueImageId();
-    img.id = this.currentImageId;
-    img.className = 'generated-image';
-    img.alt = prompt;
-    img.src = `data:text/plain,${encodeURIComponent(prompt)}`;
-    container.appendChild(img);
+    // Set the generator image source to the prompt initially
+    this.imageGenerator.src = `data:text/plain,${encodeURIComponent(prompt)}`;
+    this.imageGenerator.alt = prompt;
 
     try {
       const response = await fetch('/api/generate_image', {
@@ -51,10 +68,11 @@ export class ConversationManager {
       
       const data = await response.json();
       if (data.imageUrl) {
-        img.src = data.imageUrl;
+        this.imageGenerator.src = data.imageUrl;
       }
     } catch (error) {
       console.error('Error generating image:', error);
+      this.imageContainer.classList.remove('visible');
     }
   }
 
@@ -66,14 +84,8 @@ export class ConversationManager {
     return this.speechManager.getVoices();
   }
 
-  addToHistory(speaker, text, artifact = null) {
-    this.conversationHistory.push({ 
-      speaker, 
-      text, 
-      timestamp: Date.now(),
-      artifact // Include artifact if present
-    });
-    
+  addToHistory(speaker, text) {
+    this.conversationHistory.push({ speaker, text, timestamp: Date.now() });
     let totalChars = 0;
     const maxChars = 1000;
     
@@ -87,13 +99,9 @@ export class ConversationManager {
   }
 
   getHistoryContext() {
-    return this.conversationHistory.map(entry => {
-      let context = `${entry.speaker}: ${entry.text}`;
-      if (entry.artifact) {
-        context += `\n[Code Artifact]\nHTML: ${entry.artifact.HTML}\nCSS: ${entry.artifact.CSS}\nJS: ${entry.artifact.JS}`;
-      }
-      return context;
-    }).join('\n');
+    return this.conversationHistory.map(entry => 
+      `${entry.speaker}: ${entry.text}`
+    ).join('\n');
   }
 
   findBestMatchingVoice(request) {
@@ -136,55 +144,6 @@ export class ConversationManager {
     }
   }
 
-  createArtifact(code) {
-    this.lastArtifact = code; // Store the artifact code
-    const container = document.getElementById('artifactContainer');
-    
-    // Create shadow DOM for isolation
-    container.innerHTML = '';
-    const shadow = container.attachShadow({ mode: 'closed' });
-    
-    // Create wrapper for artifact content
-    const wrapper = document.createElement('div');
-    wrapper.className = 'artifact-wrapper';
-    
-    // Add base styles to shadow DOM for basic layout
-    const baseStyles = document.createElement('style');
-    baseStyles.textContent = `
-      .artifact-wrapper {
-        width: 100%;
-        height: 100%;
-        position: relative;
-        overflow: hidden;
-      }
-      * { box-sizing: border-box; }
-    `;
-    
-    // Add custom CSS
-    if (code.CSS) {
-      const style = document.createElement('style');
-      style.textContent = code.CSS;
-      shadow.appendChild(style);
-    }
-    
-    // Add HTML
-    if (code.HTML) {
-      wrapper.innerHTML = code.HTML;
-    }
-    
-    // Add everything to shadow DOM
-    shadow.appendChild(baseStyles);
-    shadow.appendChild(wrapper);
-    
-    // Add JavaScript if present
-    if (code.JS && code.JS !== '// No JavaScript needed for this example') {
-      const script = document.createElement('script');
-      // Create closure to contain variables
-      script.text = `(function() { ${code.JS} })();`;
-      shadow.appendChild(script);
-    }
-  }
-
   async startListening() {
     if (!this.isConversing) return;
     
@@ -198,8 +157,7 @@ export class ConversationManager {
           const response = await getAIResponse(speech, this.getVoices(), this.getHistoryContext());
           if (!response || !response.reply) return;
 
-          // Add response to history, including any artifact code
-          this.addToHistory('Assistant', response.reply, response.generateCode ? response.code : null);
+          this.addToHistory('Assistant', response.reply);
 
           if (response.voiceChange) {
             this.setVoice(response.voiceChange);
@@ -220,12 +178,7 @@ export class ConversationManager {
             await new Promise(resolve => setTimeout(resolve, 300)); 
           }
 
-          // Handle code generation if requested
-          if (response.generateCode && response.code) {
-            this.createArtifact(response.code);
-          }
-
-          // Handle image generation if requested
+          // Only generate image after speaking is complete
           if (response.generateImage && response.imagePrompt && this.isConversing) {
             await this.generateImage(response.imagePrompt);
           }

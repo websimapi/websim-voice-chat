@@ -14,21 +14,13 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
       },
       body: JSON.stringify({
         prompt: `You are having a natural conversation with a human. Respond naturally and conversationally to what they say.
-        Keep in mind the conversation history below to maintain context. The history includes any code artifacts that were previously generated.
-        When the user asks to modify or add to existing code, reference the code from the history to make appropriate changes.
+        Keep in mind the conversation history below to maintain context.
 
         If the user asks you to generate, create, show, or draw an image, or anything related to visual creation:
         1. Create a detailed image prompt that would work well with image generation
         2. Set generateImage to true and provide the detailed prompt
 
-        If the user asks you to create code, generate a demo, show an example, or modify existing code:
-        1. Create or modify the necessary HTML, CSS, and JavaScript code
-        2. Set generateCode to true and provide the code in the specified format
-        3. All code must be properly escaped to work within JSON strings
-        4. Use string escaping for quotes and special characters
-        5. If modifying existing code, use the code from the conversation history as reference
-
-        Previous conversation (including code artifacts):
+        Previous conversation:
         ${conversationHistory}
         
         Available voices: ${JSON.stringify(voiceList, null, 2)}
@@ -43,24 +35,22 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
           voiceChange?: string | null;
           generateImage?: boolean;
           imagePrompt?: string;
-          generateCode?: boolean;
-          code?: {
-            HTML: string;
-            CSS: string;
-            JS: string;
-          };
         }
 
         Example responses:
         {
-          "reply": "I'll modify the animation to be faster and add a color change.",
-          "generateCode": true,
-          "code": {
-            "HTML": "<div class=\\"ball\\"></div>",
-            "CSS": ".ball { width: 50px; height: 50px; background: red; border-radius: 50%; animation: bounce 0.5s infinite; }\\n@keyframes bounce { 0%, 100% { transform: translateY(0); background: red; } 50% { transform: translateY(-100px); background: blue; } }",
-            "JS": "// No JavaScript needed for this example"
-          }
-        }`,
+          "reply": "I'll create a serene nature scene for you. Here's a beautiful mountain landscape.",
+          "voiceChange": null,
+          "generateImage": true,
+          "imagePrompt": "A majestic mountain landscape at sunset, snow-capped peaks reflecting golden light, with a crystal clear lake in the foreground and pine trees dotting the shoreline, photorealistic style"
+        }
+        
+        {
+          "reply": "I've switched to a French voice for you. Comment ça va?",
+          "voiceChange": "Google français",
+          "generateImage": false
+        }
+        `,
         data: userInput
       }),
     });
@@ -72,8 +62,7 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
     return {
       reply: 'I apologize, but I seem to be having trouble processing right now. Could you please try again?',
       voiceChange: null,
-      generateImage: false,
-      generateCode: false
+      generateImage: false
     };
   }
 }
