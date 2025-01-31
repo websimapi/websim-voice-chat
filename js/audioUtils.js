@@ -96,43 +96,53 @@ export class SpeechManager {
     this.currentVoice = null;
     this.voices = [];
     
-    // Force initial voices load
+    // Initial voices load attempt
     this.loadVoices();
     
-    // Add listener for voice changes
+    // Handle voice changes and ensure proper loading on different devices
     window.speechSynthesis.onvoiceschanged = () => {
       this.loadVoices();
     };
   }
 
   loadVoices() {
-    // Force voices to load by canceling any existing speech
+    // Cancel any ongoing speech to ensure fresh voice list
     this.synth.cancel();
     
-    // Get fresh list of voices
-    this.voices = this.synth.getVoices();
+    // Get available voices and filter out any undefined or null entries
+    const rawVoices = this.synth.getVoices();
+    this.voices = rawVoices.filter(voice => {
+      return voice && voice.voiceURI && voice.name && voice.lang;
+    });
     
-    // Dispatch custom event when voices are loaded
+    // Dispatch event with filtered voices
     window.dispatchEvent(new CustomEvent('voicesloaded', {
       detail: { voices: this.voices }
     }));
   }
 
   setVoice(voiceURI) {
-    // Refresh voices list before searching
-    this.voices = this.synth.getVoices();
+    // Ensure we have fresh voices list
+    const currentVoices = this.synth.getVoices().filter(voice => 
+      voice && voice.voiceURI && voice.name && voice.lang
+    );
     
-    const voice = this.voices.find(v => v.voiceURI === voiceURI);
+    const voice = currentVoices.find(v => v.voiceURI === voiceURI);
     if (voice) {
       this.currentVoice = voice;
       // Cancel any ongoing speech when voice changes
       this.synth.cancel();
+    } else {
+      console.warn(`Voice ${voiceURI} not found in available voices`);
     }
   }
 
   getVoices() {
-    // Always return fresh list of voices
-    return this.synth.getVoices();
+    // Always return fresh, filtered list of voices
+    const currentVoices = this.synth.getVoices().filter(voice => 
+      voice && voice.voiceURI && voice.name && voice.lang
+    );
+    return currentVoices;
   }
 
   async speak(text) {

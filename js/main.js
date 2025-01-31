@@ -14,26 +14,51 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!voices || voices.length === 0) return;
     
     voiceSelect.innerHTML = '';
-    voices.forEach(voice => {
+    
+    // Sort voices by language and name for better organization
+    const sortedVoices = [...voices].sort((a, b) => {
+      if (a.lang === b.lang) {
+        return a.name.localeCompare(b.name);
+      }
+      return a.lang.localeCompare(b.lang);
+    });
+
+    sortedVoices.forEach(voice => {
       const option = document.createElement('option');
       option.value = voice.voiceURI;
-      option.textContent = `${voice.name} (${voice.lang})`;
+      // Format name to show language code and voice name
+      const langCode = voice.lang.split('-')[0].toUpperCase();
+      option.textContent = `[${langCode}] ${voice.name}`;
       voiceSelect.appendChild(option);
     });
     
-    // Set initial selected voice
-    if (voices.length > 0) {
-      speechManager.setVoice(voices[0].voiceURI);
+    // Set initial selected voice - prefer default voice if available
+    if (sortedVoices.length > 0) {
+      const defaultVoice = sortedVoices.find(v => v.default) || sortedVoices[0];
+      voiceSelect.value = defaultVoice.voiceURI;
+      speechManager.setVoice(defaultVoice.voiceURI);
     }
+
+    // Force a layout update to ensure proper rendering on mobile
+    voiceSelect.style.display = 'none';
+    voiceSelect.offsetHeight; // Force reflow
+    voiceSelect.style.display = '';
   }
 
   // Listen for voices loaded event
   window.addEventListener('voicesloaded', (event) => {
-    populateVoiceList(event.detail.voices);
+    if (event.detail && event.detail.voices) {
+      populateVoiceList(event.detail.voices);
+    }
   });
 
-  // Initial population of voices
-  populateVoiceList(speechManager.getVoices());
+  // Initial population of voices with a slight delay to ensure voices are loaded
+  setTimeout(() => {
+    const initialVoices = speechManager.getVoices();
+    if (initialVoices.length > 0) {
+      populateVoiceList(initialVoices);
+    }
+  }, 100);
 
   async function initConversation() {
     try {
