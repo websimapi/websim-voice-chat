@@ -95,139 +95,73 @@ export class SpeechManager {
     this.speaking = false;
     this.currentVoice = null;
     this.voices = [];
-    
-    // Initial voices load attempt
     this.loadVoices();
-    
-    // Handle voice changes and ensure proper loading on different devices
-    window.speechSynthesis.onvoiceschanged = () => {
-      this.loadVoices();
-    };
   }
 
   loadVoices() {
-    // Cancel any ongoing speech to ensure fresh voice list
-    this.synth.cancel();
-    
-    // Get available voices and do thorough validation
-    const rawVoices = this.synth.getVoices();
-    
-    // More thorough filtering of voices
-    this.voices = rawVoices.filter(voice => {
-      // Basic validation
-      if (!voice || !voice.voiceURI || !voice.name || !voice.lang) {
-        return false;
-      }
-
-      // Test if the voice is actually supported
-      try {
-        const testUtterance = new SpeechSynthesisUtterance('test');
-        testUtterance.voice = voice;
-        // Some mobile devices may list voices they don't actually support
-        // This additional check helps filter those out
-        return testUtterance.voice === voice;
-      } catch (e) {
-        return false;
-      }
+    // Get the available voices
+    const allVoices = this.synth.getVoices();
+    // Filter voices to only include reliable ones
+    this.voices = allVoices.filter(voice => {
+      // Keep local voices and specifically supported cloud voices
+      const isLocal = !voice.localService;
+      const isGoogleVoice = voice.name.includes('Google');
+      const isMicrosoftVoice = voice.name.includes('Microsoft');
+      
+      // Additional checks for mobile compatibility
+      const isDefaultVoice = voice.default;
+      const hasValidLang = voice.lang && voice.lang.length > 0;
+      
+      return (isLocal || isGoogleVoice || isMicrosoftVoice) && 
+             hasValidLang && 
+             voice.voiceURI && 
+             (isDefaultVoice || voice.name.length > 0);
     });
     
-    // Additional mobile-specific filtering
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    if (isMobile) {
-      // On mobile, prefer native voices and filter out potentially unsupported ones
-      this.voices = this.voices.filter(voice => {
-        // Keep native voices
-        if (voice.localService) return true;
-        // Keep well-known supported voices
-        if (voice.name.includes('Google') || voice.name.includes('Apple')) return true;
-        // Filter out potentially problematic voices
-        return !voice.name.includes('Microsoft') && !voice.name.includes('Remote');
+    // If voices aren't loaded yet, wait for them
+    if (this.voices.length === 0) {
+      window.speechSynthesis.addEventListener('voiceschanged', () => {
+        const allVoices = this.synth.getVoices();
+        this.voices = allVoices.filter(voice => {
+          const isLocal = !voice.localService;
+          const isGoogleVoice = voice.name.includes('Google');
+          const isMicrosoftVoice = voice.name.includes('Microsoft');
+          
+          const isDefaultVoice = voice.default;
+          const hasValidLang = voice.lang && voice.lang.length > 0;
+          
+          return (isLocal || isGoogleVoice || isMicrosoftVoice) && 
+                 hasValidLang && 
+                 voice.voiceURI && 
+                 (isDefaultVoice || voice.name.length > 0);
+        });
       });
     }
-
-    // If no voices are available after filtering, try to get at least the default voice
-    if (this.voices.length === 0) {
-      const defaultVoice = this.synth.getVoices().find(v => v.default);
-      if (defaultVoice) {
-        this.voices = [defaultVoice];
-      }
-    }
-    
-    // Dispatch event with filtered voices
-    window.dispatchEvent(new CustomEvent('voicesloaded', {
-      detail: { voices: this.voices }
-    }));
   }
 
   setVoice(voiceURI) {
-    // Get fresh list of actually available voices
-    const currentVoices = this.getVoices();
-    
-    const voice = currentVoices.find(v => v.voiceURI === voiceURI);
+    const voice = this.voices.find(v => v.voiceURI === voiceURI);
     if (voice) {
-      // Test the voice before setting it
-      try {
-        const testUtterance = new SpeechSynthesisUtterance('test');
-        testUtterance.voice = voice;
-        if (testUtterance.voice === voice) {
-          this.currentVoice = voice;
-          // Cancel any ongoing speech when voice changes
-          this.synth.cancel();
-        }
-      } catch (e) {
-        console.warn(`Voice ${voiceURI} failed validation, falling back to default`);
-        this.currentVoice = currentVoices[0];
-      }
-    } else {
-      console.warn(`Voice ${voiceURI} not found, falling back to default`);
-      this.currentVoice = currentVoices[0];
+      this.currentVoice = voice;
     }
   }
 
   getVoices() {
-    // Always return fresh, thoroughly filtered list of voices
-    const currentVoices = this.synth.getVoices().filter(voice => {
-      if (!voice || !voice.voiceURI || !voice.name || !voice.lang) {
-        return false;
-      }
-      
-      try {
-        const testUtterance = new SpeechSynthesisUtterance('test');
-        testUtterance.voice = voice;
-        return testUtterance.voice === voice;
-      } catch (e) {
-        return false;
-      }
-    });
-
-    // Apply mobile-specific filtering if needed
-    if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-      return currentVoices.filter(voice => 
-        voice.localService || 
-        voice.name.includes('Google') || 
-        voice.name.includes('Apple')
-      );
-    }
-
-    return currentVoices;
+    return this.voices;
   }
 
   async speak(text) {
     if (!text || !this.synth) return Promise.resolve();
 
     return new Promise((resolve) => {
-      // Cancel any ongoing speech
-      this.synth.cancel();
-      
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 1;
       utterance.pitch = 1;
       utterance.volume = 1;
+      utterance.lang = 'en-US';
       
-      // Use current voice if set, otherwise use system default
       if (this.currentVoice) {
         utterance.voice = this.currentVoice;
-        utterance.lang = this.currentVoice.lang;
       }
 
       utterance.onend = () => {

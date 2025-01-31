@@ -9,37 +9,10 @@ export class ConversationManager {
       this.isConversing = false;
       this.conversationHistory = [];
       this.currentImageId = null;
-      this.imageGenerator = null;
-      this.imageContainer = null;
-      this.setupImageElements();
     } catch (error) {
       console.error('Failed to initialize conversation manager:', error);
       throw error;
     }
-  }
-
-  setupImageElements() {
-    // Create hidden image element for generation
-    this.imageGenerator = document.createElement('img');
-    this.imageGenerator.className = 'image-generator';
-    
-    // Create div for displaying the final image
-    this.imageContainer = document.createElement('div');
-    this.imageContainer.className = 'generated-image-container';
-    
-    // Add both to the container
-    const container = document.querySelector('.container');
-    container.appendChild(this.imageGenerator);
-    container.appendChild(this.imageContainer);
-
-    // Listen for when the generator image loads
-    this.imageGenerator.addEventListener('load', () => {
-      if (this.imageGenerator.src.startsWith('http')) {
-        // Update the display div with the new image
-        this.imageContainer.style.backgroundImage = `url(${this.imageGenerator.src})`;
-        this.imageContainer.classList.add('visible');
-      }
-    });
   }
 
   generateUniqueImageId() {
@@ -47,13 +20,22 @@ export class ConversationManager {
   }
 
   async generateImage(prompt) {
-    // Reset current display
-    this.imageContainer.style.backgroundImage = 'none';
-    this.imageContainer.classList.remove('visible');
+    const container = document.querySelector('.container');
     
-    // Set the generator image source to the prompt initially
-    this.imageGenerator.src = `data:text/plain,${encodeURIComponent(prompt)}`;
-    this.imageGenerator.alt = prompt;
+    // Remove previous image if it exists
+    if (this.currentImageId) {
+      const oldImg = document.getElementById(this.currentImageId);
+      if (oldImg) oldImg.remove();
+    }
+
+    // Create and add new image element
+    const img = document.createElement('img');
+    this.currentImageId = this.generateUniqueImageId();
+    img.id = this.currentImageId;
+    img.className = 'generated-image';
+    img.alt = prompt;
+    img.src = `data:text/plain,${encodeURIComponent(prompt)}`;
+    container.appendChild(img);
 
     try {
       const response = await fetch('/api/generate_image', {
@@ -68,11 +50,10 @@ export class ConversationManager {
       
       const data = await response.json();
       if (data.imageUrl) {
-        this.imageGenerator.src = data.imageUrl;
+        img.src = data.imageUrl;
       }
     } catch (error) {
       console.error('Error generating image:', error);
-      this.imageContainer.classList.remove('visible');
     }
   }
 
