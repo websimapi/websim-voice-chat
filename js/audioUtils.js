@@ -95,7 +95,14 @@ export class SpeechManager {
     this.speaking = false;
     this.currentVoice = null;
     this.voices = [];
+    
+    // Immediate attempt to load voices
     this.loadVoices();
+    
+    // Setup listener for when voices become available
+    window.speechSynthesis.addEventListener('voiceschanged', () => {
+      this.loadVoices();
+    });
   }
 
   loadVoices() {
@@ -117,26 +124,6 @@ export class SpeechManager {
              voice.voiceURI && 
              (isDefaultVoice || voice.name.length > 0);
     });
-    
-    // If voices aren't loaded yet, wait for them
-    if (this.voices.length === 0) {
-      window.speechSynthesis.addEventListener('voiceschanged', () => {
-        const allVoices = this.synth.getVoices();
-        this.voices = allVoices.filter(voice => {
-          const isLocal = !voice.localService;
-          const isGoogleVoice = voice.name.includes('Google');
-          const isMicrosoftVoice = voice.name.includes('Microsoft');
-          
-          const isDefaultVoice = voice.default;
-          const hasValidLang = voice.lang && voice.lang.length > 0;
-          
-          return (isLocal || isGoogleVoice || isMicrosoftVoice) && 
-                 hasValidLang && 
-                 voice.voiceURI && 
-                 (isDefaultVoice || voice.name.length > 0);
-        });
-      });
-    }
   }
 
   setVoice(voiceURI) {

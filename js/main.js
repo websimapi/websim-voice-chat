@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const speechManager = new SpeechManager();
   
   function populateVoiceList(voices) {
+    if (!voices || voices.length === 0) return;
+    
     voiceSelect.innerHTML = '';
     voices.forEach(voice => {
       const option = document.createElement('option');
@@ -23,7 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Initial population of voices
   populateVoiceList(speechManager.getVoices());
 
-  // Backup for when voices load later
+  // Listen for voices changed event
   speechSynthesis.onvoiceschanged = () => {
     populateVoiceList(speechManager.getVoices());
   };
