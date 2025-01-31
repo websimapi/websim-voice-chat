@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const speechManager = new SpeechManager();
   
   function populateVoiceList(voices) {
+    if (!voices || voices.length === 0) return;
+    
     voiceSelect.innerHTML = '';
     voices.forEach(voice => {
       const option = document.createElement('option');
@@ -18,20 +20,28 @@ document.addEventListener('DOMContentLoaded', async () => {
       option.textContent = `${voice.name} (${voice.lang})`;
       voiceSelect.appendChild(option);
     });
+    
+    // Set initial selected voice
+    if (voices.length > 0) {
+      speechManager.setVoice(voices[0].voiceURI);
+    }
   }
+
+  // Listen for voices loaded event
+  window.addEventListener('voicesloaded', (event) => {
+    populateVoiceList(event.detail.voices);
+  });
 
   // Initial population of voices
   populateVoiceList(speechManager.getVoices());
 
-  // Backup for when voices load later
-  speechSynthesis.onvoiceschanged = () => {
-    populateVoiceList(speechManager.getVoices());
-  };
-
   async function initConversation() {
     try {
       conversationManager = new ConversationManager();
-      conversationManager.setVoice(voiceSelect.value);
+      // Set initial voice from select element
+      if (voiceSelect.value) {
+        conversationManager.setVoice(voiceSelect.value);
+      }
       return true;
     } catch (error) {
       console.error('Failed to initialize conversation:', error);
@@ -44,6 +54,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   voiceSelect.addEventListener('change', (e) => {
     if (conversationManager) {
       conversationManager.setVoice(e.target.value);
+    } else {
+      speechManager.setVoice(e.target.value);
     }
   });
 

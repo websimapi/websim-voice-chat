@@ -95,44 +95,62 @@ export class SpeechManager {
     this.speaking = false;
     this.currentVoice = null;
     this.voices = [];
+    
+    // Force initial voices load
     this.loadVoices();
+    
+    // Add listener for voice changes
+    window.speechSynthesis.onvoiceschanged = () => {
+      this.loadVoices();
+    };
   }
 
   loadVoices() {
-    // Get the available voices
+    // Force voices to load by canceling any existing speech
+    this.synth.cancel();
+    
+    // Get fresh list of voices
     this.voices = this.synth.getVoices();
     
-    // If voices aren't loaded yet, wait for them
-    if (this.voices.length === 0) {
-      window.speechSynthesis.addEventListener('voiceschanged', () => {
-        this.voices = this.synth.getVoices();
-      });
-    }
+    // Dispatch custom event when voices are loaded
+    window.dispatchEvent(new CustomEvent('voicesloaded', {
+      detail: { voices: this.voices }
+    }));
   }
 
   setVoice(voiceURI) {
+    // Refresh voices list before searching
+    this.voices = this.synth.getVoices();
+    
     const voice = this.voices.find(v => v.voiceURI === voiceURI);
     if (voice) {
       this.currentVoice = voice;
+      // Cancel any ongoing speech when voice changes
+      this.synth.cancel();
     }
   }
 
   getVoices() {
-    return this.voices;
+    // Always return fresh list of voices
+    return this.synth.getVoices();
   }
 
   async speak(text) {
     if (!text || !this.synth) return Promise.resolve();
 
     return new Promise((resolve) => {
+      // Cancel any ongoing speech
+      this.synth.cancel();
+      
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 1;
       utterance.pitch = 1;
       utterance.volume = 1;
-      utterance.lang = 'en-US';
       
+      // Use current voice if set, otherwise use system default
       if (this.currentVoice) {
         utterance.voice = this.currentVoice;
+        utterance.lang = this.currentVoice.lang;
       }
 
       utterance.onend = () => {
