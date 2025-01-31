@@ -22,20 +22,56 @@ export class ConversationManager {
   async generateImage(prompt) {
     const container = document.querySelector('.container');
     
-    // Remove previous image if it exists
+    // Remove previous image container if it exists
     if (this.currentImageId) {
-      const oldImg = document.getElementById(this.currentImageId);
-      if (oldImg) oldImg.remove();
+      const oldContainer = document.getElementById(`container-${this.currentImageId}`);
+      if (oldContainer) oldContainer.remove();
     }
 
-    // Create and add new image element
-    const img = document.createElement('img');
+    // Create image container
+    const imageContainer = document.createElement('div');
+    imageContainer.className = 'image-container';
     this.currentImageId = this.generateUniqueImageId();
+    imageContainer.id = `container-${this.currentImageId}`;
+
+    // Create image element
+    const img = document.createElement('img');
     img.id = this.currentImageId;
     img.className = 'generated-image';
     img.alt = prompt;
     img.src = `data:text/plain,${encodeURIComponent(prompt)}`;
-    container.appendChild(img);
+
+    // Create download button with icon
+    const downloadButton = document.createElement('button');
+    downloadButton.className = 'download-button';
+    
+    // Create SVG icon
+    const svgIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svgIcon.setAttribute('class', 'download-icon');
+    svgIcon.setAttribute('viewBox', '0 0 24 24');
+    svgIcon.setAttribute('fill', 'currentColor');
+    
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z');
+    
+    svgIcon.appendChild(path);
+    downloadButton.appendChild(svgIcon);
+    downloadButton.appendChild(document.createTextNode('Download'));
+
+    // Add download functionality
+    downloadButton.addEventListener('click', () => {
+      if (img.src.startsWith('http')) {
+        const link = document.createElement('a');
+        link.href = img.src;
+        link.download = `generated-image-${Date.now()}.png`;
+        link.click();
+      }
+    });
+
+    // Add elements to container
+    imageContainer.appendChild(img);
+    imageContainer.appendChild(downloadButton);
+    container.appendChild(imageContainer);
 
     try {
       const response = await fetch('/api/generate_image', {
