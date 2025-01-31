@@ -8,25 +8,19 @@ export async function getAIResponse(userInput) {
       },
       body: JSON.stringify({
         prompt: `You are having a natural conversation with a human. Respond naturally and conversationally to what they say.
-        You can also handle voice-related commands:
-        - If they ask about available voices, respond with "Here are the available voices: [LIST_VOICES]"
-        - If they ask to change the voice, respond with "Changing voice to: [REQUESTED_VOICE]"
+        If they mention changing voices or switching voices, extract the voice name or type they want to switch to and include it in the response.
         Keep responses relatively brief and casual, as if in a real conversation.
         
         interface Response {
           reply: string;
-          voiceCommand?: {
-            type: "list" | "change";
-            voice?: string;
-          }
+          voiceChange?: string | null; // Include the requested voice change if mentioned
         }
         
         {
-          "reply": "I'll show you what voices I can use! Here are the available voices: [LIST_VOICES]",
-          "voiceCommand": {
-            "type": "list"
-          }
-        }`,
+          "reply": "I'll switch to a different voice for you! Let me know how this sounds.",
+          "voiceChange": "Microsoft David"
+        }
+        `,
         data: userInput
       }),
     });
@@ -36,7 +30,8 @@ export async function getAIResponse(userInput) {
   } catch (error) {
     console.error('Error fetching AI response:', error);
     return {
-      reply: 'I apologize, but I seem to be having trouble processing right now. Could you please try again?'
+      reply: 'I apologize, but I seem to be having trouble processing right now. Could you please try again?',
+      voiceChange: null
     };
   }
 }

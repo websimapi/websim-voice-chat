@@ -2,12 +2,20 @@ import { ConversationManager } from './conversationManager.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const startButton = document.getElementById('startButton');
+  const voiceSelect = document.getElementById('voiceSelect');
   let conversationManager;
   let isActive = false;
 
   async function initConversation() {
     try {
       conversationManager = new ConversationManager();
+      
+      // Wait a bit for voices to load
+      setTimeout(() => {
+        const voices = conversationManager.getVoices();
+        populateVoiceList(voices);
+      }, 100);
+      
       return true;
     } catch (error) {
       console.error('Failed to initialize conversation:', error);
@@ -16,6 +24,27 @@ document.addEventListener('DOMContentLoaded', () => {
       return false;
     }
   }
+
+  function populateVoiceList(voices) {
+    voiceSelect.innerHTML = '';
+    voices.forEach(voice => {
+      const option = document.createElement('option');
+      option.value = voice.voiceURI;
+      option.textContent = `${voice.name} (${voice.lang})`;
+      voiceSelect.appendChild(option);
+    });
+
+    // Set initial voice
+    if (voices.length > 0) {
+      conversationManager.setVoice(voices[0].voiceURI);
+    }
+  }
+
+  voiceSelect.addEventListener('change', (e) => {
+    if (conversationManager) {
+      conversationManager.setVoice(e.target.value);
+    }
+  });
 
   startButton.addEventListener('click', async () => {
     try {

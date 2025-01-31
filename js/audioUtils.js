@@ -95,38 +95,30 @@ export class SpeechManager {
     this.speaking = false;
     this.currentVoice = null;
     this.voices = [];
-    
-    // Load voices
     this.loadVoices();
-    // Some browsers need a delay to load voices
-    if (speechSynthesis.onvoiceschanged !== undefined) {
-      speechSynthesis.onvoiceschanged = () => this.loadVoices();
-    }
   }
 
   loadVoices() {
+    // Get the available voices
     this.voices = this.synth.getVoices();
-    // Set default voice (preferably a female English voice)
-    this.currentVoice = this.voices.find(voice => 
-      voice.lang.includes('en') && voice.name.includes('Female')) 
-      || this.voices.find(voice => voice.lang.includes('en')) 
-      || this.voices[0];
+    
+    // If voices aren't loaded yet, wait for them
+    if (this.voices.length === 0) {
+      window.speechSynthesis.addEventListener('voiceschanged', () => {
+        this.voices = this.synth.getVoices();
+      });
+    }
   }
 
-  getVoiceList() {
-    return this.voices.map(voice => ({
-      name: voice.name,
-      lang: voice.lang
-    }));
-  }
-
-  setVoice(voiceName) {
-    const voice = this.voices.find(v => v.name.toLowerCase().includes(voiceName.toLowerCase()));
+  setVoice(voiceURI) {
+    const voice = this.voices.find(v => v.voiceURI === voiceURI);
     if (voice) {
       this.currentVoice = voice;
-      return true;
     }
-    return false;
+  }
+
+  getVoices() {
+    return this.voices;
   }
 
   async speak(text) {
@@ -137,9 +129,12 @@ export class SpeechManager {
       utterance.rate = 1;
       utterance.pitch = 1;
       utterance.volume = 1;
-      utterance.voice = this.currentVoice;
-      utterance.lang = this.currentVoice?.lang || 'en-US';
+      utterance.lang = 'en-US';
       
+      if (this.currentVoice) {
+        utterance.voice = this.currentVoice;
+      }
+
       utterance.onend = () => {
         this.speaking = false;
         resolve();

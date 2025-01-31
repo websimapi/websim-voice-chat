@@ -13,6 +13,14 @@ export class ConversationManager {
     }
   }
 
+  setVoice(voiceURI) {
+    this.speechManager.setVoice(voiceURI);
+  }
+
+  getVoices() {
+    return this.speechManager.getVoices();
+  }
+
   async start() {
     try {
       this.isConversing = true;
@@ -21,26 +29,6 @@ export class ConversationManager {
       console.error('Error starting conversation:', error);
       this.stop();
     }
-  }
-
-  async handleVoiceCommand(response) {
-    if (!response.voiceCommand) return response.reply;
-
-    if (response.voiceCommand.type === 'list') {
-      const voices = this.speechManager.getVoiceList();
-      const voiceList = voices.map(v => `${v.name} (${v.lang})`).join(', ');
-      return response.reply.replace('[LIST_VOICES]', voiceList);
-    } 
-    else if (response.voiceCommand.type === 'change' && response.voiceCommand.voice) {
-      const success = this.speechManager.setVoice(response.voiceCommand.voice);
-      if (success) {
-        return response.reply.replace('[REQUESTED_VOICE]', response.voiceCommand.voice);
-      } else {
-        return `I couldn't find a voice matching "${response.voiceCommand.voice}". Would you like me to list the available voices?`;
-      }
-    }
-
-    return response.reply;
   }
 
   async startListening() {
@@ -53,14 +41,22 @@ export class ConversationManager {
         try {
           // Get AI response
           const response = await getAIResponse(speech);
-          if (!response) return;
+          if (!response || !response.reply) return;
 
-          // Handle any voice commands and get final response text
-          const finalResponse = await this.handleVoiceCommand(response);
-          if (!finalResponse) return;
+          // Handle voice change if requested
+          if (response.voiceChange) {
+            const voices = this.getVoices();
+            const requestedVoice = voices.find(v => 
+              v.name.toLowerCase().includes(response.voiceChange.toLowerCase()) ||
+              v.voiceURI.toLowerCase().includes(response.voiceChange.toLowerCase())
+            );
+            if (requestedVoice) {
+              this.setVoice(requestedVoice.voiceURI);
+            }
+          }
 
           // Split into sentences
-          const sentences = finalResponse.match(/[^.!?]+[.!?]+/g) || [finalResponse];
+          const sentences = response.reply.match(/[^.!?]+[.!?]+/g) || [response.reply];
 
           // Temporarily stop listening while speaking
           this.audioManager.stopListening();
