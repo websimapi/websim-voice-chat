@@ -22,56 +22,20 @@ export class ConversationManager {
   async generateImage(prompt) {
     const container = document.querySelector('.container');
     
-    // Remove previous image container if it exists
+    // Remove previous image if it exists
     if (this.currentImageId) {
-      const oldContainer = document.getElementById(`container-${this.currentImageId}`);
-      if (oldContainer) oldContainer.remove();
+      const oldImg = document.getElementById(this.currentImageId);
+      if (oldImg) oldImg.remove();
     }
 
-    // Create image container
-    const imageContainer = document.createElement('div');
-    imageContainer.className = 'image-container';
-    this.currentImageId = this.generateUniqueImageId();
-    imageContainer.id = `container-${this.currentImageId}`;
-
-    // Create image element
+    // Create and add new image element
     const img = document.createElement('img');
+    this.currentImageId = this.generateUniqueImageId();
     img.id = this.currentImageId;
     img.className = 'generated-image';
     img.alt = prompt;
     img.src = `data:text/plain,${encodeURIComponent(prompt)}`;
-
-    // Create download button with icon
-    const downloadButton = document.createElement('button');
-    downloadButton.className = 'download-button';
-    
-    // Create SVG icon
-    const svgIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svgIcon.setAttribute('class', 'download-icon');
-    svgIcon.setAttribute('viewBox', '0 0 24 24');
-    svgIcon.setAttribute('fill', 'currentColor');
-    
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z');
-    
-    svgIcon.appendChild(path);
-    downloadButton.appendChild(svgIcon);
-    downloadButton.appendChild(document.createTextNode('Download'));
-
-    // Add download functionality
-    downloadButton.addEventListener('click', () => {
-      if (img.src.startsWith('http')) {
-        const link = document.createElement('a');
-        link.href = img.src;
-        link.download = `generated-image-${Date.now()}.png`;
-        link.click();
-      }
-    });
-
-    // Add elements to container
-    imageContainer.appendChild(img);
-    imageContainer.appendChild(downloadButton);
-    container.appendChild(imageContainer);
+    container.appendChild(img);
 
     try {
       const response = await fetch('/api/generate_image', {
@@ -161,6 +125,27 @@ export class ConversationManager {
     }
   }
 
+  createArtifact(code) {
+    const container = document.getElementById('artifactContainer');
+    container.innerHTML = ''; // Clear previous content
+    
+    if (code.HTML) {
+      container.innerHTML = code.HTML;
+    }
+
+    if (code.CSS) {
+      const style = document.createElement('style');
+      style.textContent = code.CSS;
+      container.appendChild(style);
+    }
+
+    if (code.JS && code.JS !== '// No JavaScript needed for this example') {
+      const script = document.createElement('script');
+      script.text = code.JS;
+      container.appendChild(script);
+    }
+  }
+
   async startListening() {
     if (!this.isConversing) return;
     
@@ -195,7 +180,12 @@ export class ConversationManager {
             await new Promise(resolve => setTimeout(resolve, 300)); 
           }
 
-          // Only generate image after speaking is complete
+          // Handle code generation if requested
+          if (response.generateCode && response.code) {
+            this.createArtifact(response.code);
+          }
+
+          // Handle image generation if requested
           if (response.generateImage && response.imagePrompt && this.isConversing) {
             await this.generateImage(response.imagePrompt);
           }

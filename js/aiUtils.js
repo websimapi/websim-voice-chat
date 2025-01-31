@@ -20,6 +20,12 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
         1. Create a detailed image prompt that would work well with image generation
         2. Set generateImage to true and provide the detailed prompt
 
+        If the user asks you to create code, generate a demo, or show an example of something that requires code:
+        1. Create the necessary HTML, CSS, and JavaScript code
+        2. Set generateCode to true and provide the code in the specified format
+        3. All code must be properly escaped to work within JSON strings
+        4. Use string escaping for quotes and special characters
+
         Previous conversation:
         ${conversationHistory}
         
@@ -35,6 +41,12 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
           voiceChange?: string | null;
           generateImage?: boolean;
           imagePrompt?: string;
+          generateCode?: boolean;
+          code?: {
+            HTML: string;
+            CSS: string;
+            JS: string;
+          };
         }
 
         Example responses:
@@ -46,9 +58,13 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
         }
         
         {
-          "reply": "I've switched to a French voice for you. Comment ça va?",
-          "voiceChange": "Google français",
-          "generateImage": false
+          "reply": "I'll create a simple bouncing ball animation for you.",
+          "generateCode": true,
+          "code": {
+            "HTML": "<div class=\\"ball\\"></div>",
+            "CSS": ".ball { width: 50px; height: 50px; background: red; border-radius: 50%; animation: bounce 1s infinite; }\\n@keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-100px); } }",
+            "JS": "// No JavaScript needed for this example"
+          }
         }
         `,
         data: userInput
@@ -62,7 +78,8 @@ export async function getAIResponse(userInput, availableVoices, conversationHist
     return {
       reply: 'I apologize, but I seem to be having trouble processing right now. Could you please try again?',
       voiceChange: null,
-      generateImage: false
+      generateImage: false,
+      generateCode: false
     };
   }
 }

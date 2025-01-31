@@ -30,30 +30,13 @@ button, select {
   opacity: 1;
 }
 
-.image-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.download-button {
-  background: #4CAF50;
-  color: white;
-  border: none;
+#artifactContainer {
+  width: 100%;
+  max-width: 800px;
+  min-height: 100px;
+  margin-top: 20px;
+  border: 1px solid #ccc;
   border-radius: 4px;
-  padding: 8px 16px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.download-button:hover {
-  background: #45a049;
-}
-
-.download-icon {
-  width: 16px;
-  height: 16px;
+  padding: 20px;
+  box-sizing: border-box;
 }
