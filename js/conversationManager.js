@@ -127,22 +127,49 @@ export class ConversationManager {
 
   createArtifact(code) {
     const container = document.getElementById('artifactContainer');
-    container.innerHTML = ''; // Clear previous content
     
-    if (code.HTML) {
-      container.innerHTML = code.HTML;
-    }
-
+    // Create shadow DOM for isolation
+    container.innerHTML = '';
+    const shadow = container.attachShadow({ mode: 'closed' });
+    
+    // Create wrapper for artifact content
+    const wrapper = document.createElement('div');
+    wrapper.className = 'artifact-wrapper';
+    
+    // Add base styles to shadow DOM for basic layout
+    const baseStyles = document.createElement('style');
+    baseStyles.textContent = `
+      .artifact-wrapper {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        overflow: hidden;
+      }
+      * { box-sizing: border-box; }
+    `;
+    
+    // Add custom CSS
     if (code.CSS) {
       const style = document.createElement('style');
       style.textContent = code.CSS;
-      container.appendChild(style);
+      shadow.appendChild(style);
     }
-
+    
+    // Add HTML
+    if (code.HTML) {
+      wrapper.innerHTML = code.HTML;
+    }
+    
+    // Add everything to shadow DOM
+    shadow.appendChild(baseStyles);
+    shadow.appendChild(wrapper);
+    
+    // Add JavaScript if present
     if (code.JS && code.JS !== '// No JavaScript needed for this example') {
       const script = document.createElement('script');
-      script.text = code.JS;
-      container.appendChild(script);
+      // Create closure to contain variables
+      script.text = `(function() { ${code.JS} })();`;
+      shadow.appendChild(script);
     }
   }
 

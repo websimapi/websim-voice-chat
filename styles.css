@@ -39,4 +39,8 @@ button, select {
   border-radius: 4px;
   padding: 20px;
   box-sizing: border-box;
+  /* Contain the artifact */
+  contain: content;
+  position: relative;
+  overflow: hidden;
 }
