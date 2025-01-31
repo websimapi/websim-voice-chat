@@ -1,0 +1,28 @@
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: #1a1a1a;
+}
+
+button {
+  padding: 20px 40px;
+  font-size: 1.2em;
+  border: none;
+  border-radius: 50px;
+  background: #4CAF50;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.2s;
+}
+
+button:hover {
+  transform: scale(1.05);
+  background: #45a049;
+}
+
+button:active {
+  transform: scale(0.95);
+}
