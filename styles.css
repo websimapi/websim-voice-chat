@@ -26,6 +26,6 @@ button, select {
   transition: opacity 0.3s ease;
 }
 
-.generated-image.visible {
+.generated-image[src^="http"] {
   opacity: 1;
 }

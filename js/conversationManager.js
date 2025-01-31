@@ -35,24 +35,7 @@ export class ConversationManager {
     img.className = 'generated-image';
     img.alt = prompt;
     img.src = `data:text/plain,${encodeURIComponent(prompt)}`;
-
-    // Add the image to the page
     container.appendChild(img);
-
-    // Create mutation observer for this specific image
-    const imageObserver = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.type === 'attributes' && mutation.attributeName === 'src') {
-          const newSrc = img.src;
-          if (!newSrc.startsWith('data:text/plain')) {
-            img.classList.add('visible');
-          }
-        }
-      });
-    });
-
-    // Start observing the image
-    imageObserver.observe(img, { attributes: true });
 
     try {
       const response = await fetch('/api/generate_image', {
