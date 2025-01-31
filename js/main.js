@@ -17,10 +17,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Sort voices by language and name for better organization
     const sortedVoices = [...voices].sort((a, b) => {
-      if (a.lang === b.lang) {
-        return a.name.localeCompare(b.name);
+      // Prioritize native voices first
+      if (a.localService !== b.localService) {
+        return a.localService ? -1 : 1;
       }
-      return a.lang.localeCompare(b.lang);
+      // Then sort by language
+      if (a.lang !== b.lang) {
+        return a.lang.localeCompare(b.lang);
+      }
+      // Finally sort by name
+      return a.name.localeCompare(b.name);
     });
 
     sortedVoices.forEach(voice => {
@@ -28,13 +34,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       option.value = voice.voiceURI;
       // Format name to show language code and voice name
       const langCode = voice.lang.split('-')[0].toUpperCase();
-      option.textContent = `[${langCode}] ${voice.name}`;
+      const localBadge = voice.localService ? '📱 ' : '';
+      option.textContent = `${localBadge}[${langCode}] ${voice.name}`;
       voiceSelect.appendChild(option);
     });
     
-    // Set initial selected voice - prefer default voice if available
+    // Set initial selected voice - prefer default or first local voice
     if (sortedVoices.length > 0) {
-      const defaultVoice = sortedVoices.find(v => v.default) || sortedVoices[0];
+      const defaultVoice = sortedVoices.find(v => v.default) || 
+                          sortedVoices.find(v => v.localService) ||
+                          sortedVoices[0];
       voiceSelect.value = defaultVoice.voiceURI;
       speechManager.setVoice(defaultVoice.voiceURI);
     }
