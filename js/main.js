@@ -9,13 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function initConversation() {
     try {
       conversationManager = new ConversationManager();
-      
-      // Wait a bit for voices to load
-      setTimeout(() => {
-        const voices = conversationManager.getVoices();
-        populateVoiceList(voices);
-      }, 100);
-      
+      await loadVoices(); 
       return true;
     } catch (error) {
       console.error('Failed to initialize conversation:', error);
@@ -25,18 +19,40 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  async function loadVoices() {
+    let voices = conversationManager.getVoices();
+    
+    if (!voices.length) {
+      voices = await new Promise(resolve => {
+        window.speechSynthesis.onvoiceschanged = () => {
+          const voices = conversationManager.getVoices();
+          resolve(voices);
+        };
+      });
+    }
+
+    populateVoiceList(voices);
+  }
+
   function populateVoiceList(voices) {
     voiceSelect.innerHTML = '';
-    voices.forEach(voice => {
+    const englishVoices = voices.filter(voice => voice.lang.includes('en'));
+    
+    englishVoices.forEach(voice => {
       const option = document.createElement('option');
       option.value = voice.voiceURI;
-      option.textContent = `${voice.name} (${voice.lang})`;
+      option.textContent = voice.name;
       voiceSelect.appendChild(option);
     });
 
-    // Set initial voice
-    if (voices.length > 0) {
-      conversationManager.setVoice(voices[0].voiceURI);
+    const preferredVoices = ['Daniel', 'Samantha', 'David'];
+    const defaultVoice = englishVoices.find(voice => 
+      preferredVoices.some(preferred => voice.name.includes(preferred))
+    ) || englishVoices[0];
+
+    if (defaultVoice) {
+      voiceSelect.value = defaultVoice.voiceURI;
+      conversationManager.setVoice(defaultVoice.voiceURI);
     }
   }
 
