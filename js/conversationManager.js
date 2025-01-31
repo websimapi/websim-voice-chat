@@ -8,20 +8,39 @@ export class ConversationManager {
       this.speechManager = new SpeechManager();
       this.isConversing = false;
       this.conversationHistory = [];
-      this.setupImageContainer();
+      this.currentImageId = null;
     } catch (error) {
       console.error('Failed to initialize conversation manager:', error);
       throw error;
     }
   }
 
-  setupImageContainer() {
-    let container = document.querySelector('.container');
-    let img = document.createElement('img');
-    img.id = 'generatedImage';
+  generateUniqueImageId() {
+    return `img-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  }
+
+  async generateImage(prompt) {
+    const container = document.querySelector('.container');
+    
+    // Remove previous image if it exists
+    if (this.currentImageId) {
+      const oldImg = document.getElementById(this.currentImageId);
+      if (oldImg) oldImg.remove();
+    }
+
+    // Create new image element
+    const img = document.createElement('img');
+    this.currentImageId = this.generateUniqueImageId();
+    img.id = this.currentImageId;
+    img.className = 'generated-image';
+    img.alt = prompt;
+    img.src = `data:text/plain,${encodeURIComponent(prompt)}`;
+
+    // Add the image to the page
     container.appendChild(img);
 
-    this.imageObserver = new MutationObserver((mutations) => {
+    // Create mutation observer for this specific image
+    const imageObserver = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         if (mutation.type === 'attributes' && mutation.attributeName === 'src') {
           const newSrc = img.src;
@@ -32,15 +51,8 @@ export class ConversationManager {
       });
     });
 
-    this.imageObserver.observe(img, { attributes: true });
-  }
-
-  async generateImage(prompt) {
-    const img = document.getElementById('generatedImage');
-    if (!img) return;
-
-    img.classList.remove('visible');
-    img.src = `data:text/plain,${encodeURIComponent(prompt)}`;
+    // Start observing the image
+    imageObserver.observe(img, { attributes: true });
 
     try {
       const response = await fetch('/api/generate_image', {
@@ -54,10 +66,11 @@ export class ConversationManager {
       if (!response.ok) throw new Error('Image generation failed');
       
       const data = await response.json();
-      img.src = data.imageUrl; 
+      img.src = data.imageUrl;
     } catch (error) {
       console.error('Error generating image:', error);
-      img.src = ''; 
+      img.remove();
+      this.currentImageId = null;
     }
   }
 
