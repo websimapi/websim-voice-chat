@@ -8,17 +8,30 @@ export async function getAIResponse(userInput) {
       },
       body: JSON.stringify({
         prompt: `You are having a natural conversation with a human. Respond naturally and conversationally to what they say.
-        If they mention changing voices or switching voices, extract the voice name or type they want to switch to and include it in the response.
+        
+        If they mention changing voices, switching voices, or anything related to voice selection, carefully extract the voice name/type they want and include it in voiceChange. Pay attention to any specific voice names or descriptions they provide.
+
+        Examples of voice change requests:
+        - "Switch to a male voice" -> voiceChange: "male"
+        - "Can you use Microsoft David?" -> voiceChange: "Microsoft David"
+        - "Change to a British accent" -> voiceChange: "British"
+        
         Keep responses relatively brief and casual, as if in a real conversation.
         
         interface Response {
           reply: string;
-          voiceChange?: string | null; // Include the requested voice change if mentioned
+          voiceChange?: string | null; // The requested voice change if mentioned, null otherwise
+        }
+
+        Example responses:
+        {
+          "reply": "I've switched to a different voice for you. How's this one?",
+          "voiceChange": "Microsoft David"
         }
         
         {
-          "reply": "I'll switch to a different voice for you! Let me know how this sounds.",
-          "voiceChange": "Microsoft David"
+          "reply": "I love talking about movies too! What's your favorite genre?",
+          "voiceChange": null
         }
         `,
         data: userInput

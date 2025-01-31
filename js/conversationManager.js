@@ -21,6 +21,39 @@ export class ConversationManager {
     return this.speechManager.getVoices();
   }
 
+  findBestMatchingVoice(request) {
+    const voices = this.getVoices();
+    const searchTerms = request.toLowerCase().split(' ');
+    
+    // First try exact match
+    let match = voices.find(v => 
+      v.name.toLowerCase() === request.toLowerCase() ||
+      v.voiceURI.toLowerCase() === request.toLowerCase()
+    );
+    
+    // If no exact match, try partial match with all search terms
+    if (!match) {
+      match = voices.find(v => 
+        searchTerms.every(term =>
+          v.name.toLowerCase().includes(term) ||
+          v.voiceURI.toLowerCase().includes(term)
+        )
+      );
+    }
+    
+    // If still no match, try matching any of the search terms
+    if (!match) {
+      match = voices.find(v => 
+        searchTerms.some(term =>
+          v.name.toLowerCase().includes(term) ||
+          v.voiceURI.toLowerCase().includes(term)
+        )
+      );
+    }
+    
+    return match;
+  }
+
   async start() {
     try {
       this.isConversing = true;
@@ -45,13 +78,14 @@ export class ConversationManager {
 
           // Handle voice change if requested
           if (response.voiceChange) {
-            const voices = this.getVoices();
-            const requestedVoice = voices.find(v => 
-              v.name.toLowerCase().includes(response.voiceChange.toLowerCase()) ||
-              v.voiceURI.toLowerCase().includes(response.voiceChange.toLowerCase())
-            );
-            if (requestedVoice) {
-              this.setVoice(requestedVoice.voiceURI);
+            const matchingVoice = this.findBestMatchingVoice(response.voiceChange);
+            if (matchingVoice) {
+              this.setVoice(matchingVoice.voiceURI);
+              // Update the select element to reflect the voice change
+              const voiceSelect = document.getElementById('voiceSelect');
+              if (voiceSelect) {
+                voiceSelect.value = matchingVoice.voiceURI;
+              }
             }
           }
 
