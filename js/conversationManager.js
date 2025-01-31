@@ -28,7 +28,7 @@ export class ConversationManager {
       if (oldImg) oldImg.remove();
     }
 
-    // Create new image element
+    // Create and add new image element
     const img = document.createElement('img');
     this.currentImageId = this.generateUniqueImageId();
     img.id = this.currentImageId;
@@ -49,11 +49,11 @@ export class ConversationManager {
       if (!response.ok) throw new Error('Image generation failed');
       
       const data = await response.json();
-      img.src = data.imageUrl;
+      if (data.imageUrl) {
+        img.src = data.imageUrl;
+      }
     } catch (error) {
       console.error('Error generating image:', error);
-      img.remove();
-      this.currentImageId = null;
     }
   }
 
